@@ -105,6 +105,17 @@ Register it as a local stdio MCP server in your host. For a JSON configuration t
 
 The MCP server exposes `list_services`, `get_service_briefing`, and `list_deployments`. It is read-only.
 
+## Run tests
+
+Install the test extra and run the suite:
+
+```powershell
+python -m pip install -e ".[test]"
+python -m pytest
+```
+
+The GitHub Actions test workflow runs on pushes to `main`, pull requests, and manual dispatch. Each Python version produces a JUnit XML report attached to its workflow run as a `test-results-python-*` artifact.
+
 ## HTTP endpoints
 
 | Method | Path | Purpose |
