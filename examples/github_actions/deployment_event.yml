@@ -1,0 +1,48 @@
+name: Report deployment event
+
+on:
+  workflow_dispatch:
+    inputs:
+      deployment_status:
+        description: Deployment lifecycle state
+        required: true
+        type: choice
+        options:
+          - started
+          - succeeded
+          - failed
+          - rolled_back
+      version:
+        description: Release tag or image version
+        required: true
+        type: string
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send deployment event
+        env:
+          SERVICE_INTEL_API_URL: ${{ vars.SERVICE_INTEL_API_URL }}
+          SERVICE_INTEL_API_TOKEN: ${{ secrets.SERVICE_INTEL_API_TOKEN }}
+          DEPLOYMENT_STATUS: ${{ inputs.deployment_status }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          GIT_SHA: ${{ github.sha }}
+          DEPLOYED_BY: ${{ github.actor }}
+        run: |
+          set -eu
+          jq -n \
+            --arg service "checkout-api" \
+            --arg environment "production" \
+            --arg status "$DEPLOYMENT_STATUS" \
+            --arg version "$RELEASE_VERSION" \
+            --arg git_sha "$GIT_SHA" \
+            --arg pipeline_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --arg triggered_by "$DEPLOYED_BY" \
+            '{service_name:$service,environment:$environment,status:$status,version:$version,git_sha:$git_sha,pipeline_url:$pipeline_url,triggered_by:$triggered_by}' \
+            | curl --fail-with-body --silent --show-error \
+                -X POST "$SERVICE_INTEL_API_URL/v1/deployments" \
+                -H "Authorization: Bearer $SERVICE_INTEL_API_TOKEN" \
+                -H "Content-Type: application/json" \
+                --data-binary @-
+
